@@ -86,6 +86,7 @@ class ConsoleHandler
 
     public function getWebsocketToken(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $user = $request->getAttribute('user');
 

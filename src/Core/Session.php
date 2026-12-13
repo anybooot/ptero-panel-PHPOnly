@@ -157,4 +157,16 @@ class Session
         }
         self::$started = false;
     }
+
+    /**
+     * Releases the PHP session file lock early so concurrent requests
+     * (e.g. background polling, Wings API calls, page navigations) are not blocked.
+     */
+    public static function close(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
+        self::$started = false;
+    }
 }

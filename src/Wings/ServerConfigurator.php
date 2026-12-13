@@ -53,12 +53,13 @@ class ServerConfigurator
             'read_only' => (bool)$m['read_only'],
         ], $mountRows);
 
-        // File denylist
+        // File denylist (supports both direct and inherited fields for official & custom eggs)
         $fileDenylist = [];
-        if (!empty($egg['inherit_file_denylist'])) {
-            $decoded = json_decode($egg['inherit_file_denylist'], true);
+        $rawDenylist = !empty($egg['file_denylist']) ? $egg['file_denylist'] : ($egg['inherit_file_denylist'] ?? '');
+        if (!empty($rawDenylist)) {
+            $decoded = is_array($rawDenylist) ? $rawDenylist : json_decode((string)$rawDenylist, true);
             if (is_array($decoded)) {
-                $fileDenylist = $decoded;
+                $fileDenylist = array_values($decoded);
             }
         }
 
@@ -173,10 +174,21 @@ class ServerConfigurator
             }
         }
 
-        // Standard variables
-        $env['STARTUP'] = $server['startup'];
-        $env['P_SERVER_LOCATION'] = $location['short'] ?? 'local';
-        $env['P_SERVER_UUID'] = $server['uuid'];
+        // Standard Pterodactyl variables (compatible with both official and custom eggs)
+        $defaultAllocation = null;
+        if (!empty($server['allocation_id'])) {
+            $defaultAllocation = Database::queryOne(
+                "SELECT `ip`, `port` FROM `allocations` WHERE `id` = :id LIMIT 1",
+                ['id' => $server['allocation_id']]
+            );
+        }
+        $env['SERVER_MEMORY'] = (string)((int)($server['memory'] ?? 0));
+        $env['SERVER_IP'] = (string)($defaultAllocation['ip'] ?? '0.0.0.0');
+        $env['SERVER_PORT'] = (string)((int)($defaultAllocation['port'] ?? 25565));
+        $env['STARTUP'] = (string)($server['startup'] ?? '');
+        $env['P_SERVER_LOCATION'] = (string)($location['short'] ?? 'local');
+        $env['P_SERVER_UUID'] = (string)($server['uuid'] ?? '');
+        $env['P_SERVER_ALLOCATION_LIMIT'] = (string)((int)($server['allocation_limit'] ?? 0));
 
         return $env;
     }

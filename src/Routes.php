@@ -65,6 +65,9 @@ class Routes
         });
 
         // ================= APPLICATION API =================
+        // Node configuration endpoint handles its own auth (accepts node daemon token OR Application API key / Admin session)
+        $router->get('/api/application/nodes/{id}/configuration', [ApplicationApi\ApplicationApiController::class, 'viewNodeConfiguration']);
+
         $router->group(['prefix' => '/api/application', 'middleware' => [ApplicationApiMiddleware::class]], function (Router $r) {
             // Users
             $r->get('/users', [ApplicationApi\ApplicationApiController::class, 'listUsers']);
@@ -78,7 +81,6 @@ class Routes
             $r->get('/nodes', [ApplicationApi\ApplicationApiController::class, 'listNodes']);
             $r->post('/nodes', [ApplicationApi\ApplicationApiController::class, 'createNode']);
             $r->get('/nodes/{id}', [ApplicationApi\ApplicationApiController::class, 'viewNode']);
-            $r->get('/nodes/{id}/configuration', [ApplicationApi\ApplicationApiController::class, 'viewNodeConfiguration']);
             $r->delete('/nodes/{id}', [ApplicationApi\ApplicationApiController::class, 'deleteNode']);
             $r->get('/nodes/{id}/allocations', [ApplicationApi\ApplicationApiController::class, 'listNodeAllocations']);
             $r->post('/nodes/{id}/allocations', [ApplicationApi\ApplicationApiController::class, 'createNodeAllocations']);

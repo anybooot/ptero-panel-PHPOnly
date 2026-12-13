@@ -178,6 +178,7 @@ class ClientApiController
 
     public function getResources(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $user = $request->getAttribute('user');
 

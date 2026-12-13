@@ -22,22 +22,40 @@ class EggConfigurator
             ];
         }
 
+        // Support official Pterodactyl egg config inheritance (config_from) while keeping custom eggs intact
+        $parentEgg = null;
+        if (!empty($egg['config_from'])) {
+            $parentEgg = Database::queryOne("SELECT * FROM `eggs` WHERE `id` = :id LIMIT 1", ['id' => (int)$egg['config_from']]);
+        }
+
         // Parse startup configuration
-        $startupContent = $egg['config_startup'] ?? $egg['inherit_config_startup'] ?? '';
+        $startupContent = $egg['config_startup'] ?? '';
+        if (empty(trim((string)$startupContent))) {
+            $startupContent = $egg['inherit_config_startup'] ?? ($parentEgg['config_startup'] ?? '');
+        }
         $startupRaw = !empty($startupContent) ? json_decode((string)$startupContent, true) : [];
+        if (!is_array($startupRaw)) {
+            $startupRaw = [];
+        }
         $done = $startupRaw['done'] ?? [];
+        $userInteraction = $startupRaw['user_interaction'] ?? [];
         $startup = [
-            'done' => is_string($done) ? [$done] : (is_array($done) ? $done : []),
-            'user_interaction' => [],
+            'done' => is_string($done) ? [$done] : (is_array($done) ? array_values($done) : []),
+            'user_interaction' => is_string($userInteraction) ? [$userInteraction] : (is_array($userInteraction) ? array_values($userInteraction) : []),
             'strip_ansi' => (bool)($startupRaw['strip_ansi'] ?? false),
         ];
 
         // Parse stop configuration
-        $stopRaw = trim((string)($egg['config_stop'] ?? $egg['inherit_config_stop'] ?? ''));
+        $stopRaw = trim((string)($egg['config_stop'] ?? ''));
+        if ($stopRaw === '') {
+            $stopRaw = trim((string)($egg['inherit_config_stop'] ?? ($parentEgg['config_stop'] ?? '')));
+        }
         if ($stopRaw === '' || str_starts_with($stopRaw, '^')) {
             $signal = 'SIGINT';
             if ($stopRaw === '^\\') {
                 $signal = 'SIGQUIT';
+            } elseif ($stopRaw === '^K') {
+                $signal = 'SIGKILL';
             }
             $stop = [
                 'type' => 'signal',
@@ -51,7 +69,10 @@ class EggConfigurator
         }
 
         // Parse and replace config files
-        $filesContent = $egg['config_files'] ?? $egg['inherit_config_files'] ?? '';
+        $filesContent = $egg['config_files'] ?? '';
+        if (empty(trim((string)$filesContent))) {
+            $filesContent = $egg['inherit_config_files'] ?? ($parentEgg['config_files'] ?? '');
+        }
         $configsRaw = !empty($filesContent) ? json_decode((string)$filesContent, true) : [];
         $configs = [];
 

@@ -83,11 +83,12 @@ class WingsClient
         $httpCode = 0;
 
         if (function_exists('curl_init')) {
+            $connectTimeout = min(4, max(1, $timeout));
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_URL, $url);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $connectTimeout);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // Wings often uses internal/self-signed certs
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
             curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
@@ -161,29 +162,46 @@ class WingsClient
             return self::$isCustomWingsCache[$nodeId];
         }
 
+        // Cross-request temp file cache (5 min TTL) to avoid probing /api/system on every power action
+        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . "ptero_wings_type_{$nodeId}.cache";
+        if ($nodeId > 0 && is_file($cacheFile) && (time() - (int)@filemtime($cacheFile)) < 300) {
+            $cached = trim((string)@file_get_contents($cacheFile));
+            if ($cached === '1' || $cached === '0') {
+                return self::$isCustomWingsCache[$nodeId] = ($cached === '1');
+            }
+        }
+
+        $result = false;
         try {
-            $sys = self::request($node, 'GET', '/api/system', null, [], null, 3);
+            $sys = self::request($node, 'GET', '/api/system', null, [], null, 2);
             if (is_array($sys)) {
                 $kernel = (string)($sys['kernel_version'] ?? ($sys['system']['kernel_version'] ?? ''));
                 if (str_contains($kernel, '-native') || str_contains($kernel, 'native')) {
-                    return self::$isCustomWingsCache[$nodeId] = true;
-                }
-                $version = (string)($sys['version'] ?? '');
-                if (str_contains($version, 'java') || str_contains($version, 'WingsJAVA')) {
-                    return self::$isCustomWingsCache[$nodeId] = true;
+                    $result = true;
+                } else {
+                    $version = (string)($sys['version'] ?? '');
+                    if (str_contains($version, 'java') || str_contains($version, 'WingsJAVA')) {
+                        $result = true;
+                    }
                 }
             }
         } catch (\Throwable) {}
 
         // Fallback check for local node running custom Wings workspace
-        $fqdn = strtolower(trim((string)($node['fqdn'] ?? '')));
-        if ($fqdn === '127.0.0.1' || $fqdn === 'localhost' || $fqdn === '::1' || empty($fqdn)) {
-            if (is_dir('C:/Users/Marian/Desktop/decompile/src-cfr') || file_exists('C:/Users/Marian/Desktop/decompile/wings-peServerFree.jar')) {
-                return self::$isCustomWingsCache[$nodeId] = true;
+        if (!$result) {
+            $fqdn = strtolower(trim((string)($node['fqdn'] ?? '')));
+            if ($fqdn === '127.0.0.1' || $fqdn === 'localhost' || $fqdn === '::1' || empty($fqdn)) {
+                if (is_dir('C:/Users/Marian/Desktop/decompile/src-cfr') || file_exists('C:/Users/Marian/Desktop/decompile/wings-peServerFree.jar')) {
+                    $result = true;
+                }
             }
         }
 
-        return self::$isCustomWingsCache[$nodeId] = false;
+        if ($nodeId > 0) {
+            @file_put_contents($cacheFile, $result ? '1' : '0', LOCK_EX);
+        }
+
+        return self::$isCustomWingsCache[$nodeId] = $result;
     }
 
     // Power actions

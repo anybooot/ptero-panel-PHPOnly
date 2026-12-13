@@ -39,6 +39,7 @@ class FileHandler
 
     public function listDirectory(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $user = $request->getAttribute('user');
 
@@ -117,6 +118,7 @@ class FileHandler
 
     public function getFileContents(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $user = $request->getAttribute('user');
 
@@ -154,6 +156,7 @@ class FileHandler
         }
 
         try {
+            \Pterodactyl\Core\Session::close();
             WingsClient::writeFile($server['node'], $server['uuid'], $file, (string)$content);
             \Pterodactyl\Core\ActivityLogger::log('server:file.write', $user, ['file' => $file], $request, $server);
             return Response::noContent();
@@ -282,6 +285,7 @@ class FileHandler
         $files = (array)$request->input('files', []);
 
         try {
+            \Pterodactyl\Core\Session::close();
             $res = WingsClient::compressFiles($server['node'], $server['uuid'], $root, $files);
             \Pterodactyl\Core\ActivityLogger::log('server:file.compress', $user, ['files' => $files], $request, $server);
             return Response::json(['data' => $res]);
@@ -303,6 +307,7 @@ class FileHandler
         $file = (string)$request->input('file', '');
 
         try {
+            \Pterodactyl\Core\Session::close();
             WingsClient::decompressFile($server['node'], $server['uuid'], $root, $file);
             \Pterodactyl\Core\ActivityLogger::log('server:file.decompress', $user, ['file' => $file], $request, $server);
             return Response::noContent();

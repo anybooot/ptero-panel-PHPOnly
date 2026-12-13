@@ -22,6 +22,15 @@ class ServerConsole {
         this.isReplayingLogs = false;
         this.replayBatch = [];
         this.replayTimer = null;
+        this.lastReportedStatus = null;
+        this.isUnloading = false;
+        this.isPowerPending = false;
+        this.isInstalling = (this.terminalWindow && this.terminalWindow.getAttribute('data-server-status') === 'installing')
+            || (this.statusBadge && this.statusBadge.textContent.trim().toLowerCase() === 'installing');
+        this.installFinished = false;
+        this.installStartTime = this.isInstalling ? Date.now() : null;
+        this.installTimer = null;
+        this.installStepCount = 0;
 
         this.init();
     }
@@ -29,6 +38,9 @@ class ServerConsole {
     async init() {
         this.restoreBuffer();
         this.bindEvents();
+        if (this.isInstalling) {
+            this.showInstallBanner('Waiting for installer output...');
+        }
         await this.connect();
     }
 
@@ -121,6 +133,18 @@ class ServerConsole {
                 this.sendPower(action);
             });
         });
+
+        const cleanup = () => {
+            this.isUnloading = true;
+            clearTimeout(this.reconnectTimer);
+            clearTimeout(this.replayTimer);
+            clearInterval(this.installTimer);
+            if (this.socket) {
+                try { this.socket.close(); } catch (e) {}
+            }
+        };
+        window.addEventListener('pagehide', cleanup);
+        window.addEventListener('beforeunload', cleanup);
     }
 
     async connect() {
@@ -151,6 +175,7 @@ class ServerConsole {
             };
 
             this.socket.onclose = () => {
+                if (this.isUnloading) return;
                 clearTimeout(this.reconnectTimer);
                 this.reconnectTimer = setTimeout(() => this.connect(), 5000);
             };
@@ -232,10 +257,48 @@ class ServerConsole {
                     }
                     break;
 
+                case 'install started':
+                    this.installFinished = false;
+                    this.showInstallBanner('Starting installation...');
+                    this.updateStatus('installing');
+                    this.log('Server installation has started...', 'ansi-cyan');
+                    break;
+
+                case 'install completed':
+                    this.installFinished = true;
+                    this.hideInstallBanner();
+                    this.log('Installation completed! Starting server...', 'ansi-green');
+                    this.updateStatus('starting');
+                    break;
+
+                case 'install output':
+                    if (args[0]) {
+                        if (this.isInstalling && !this.installFinished) {
+                            this.updateInstallStep(String(args[0]));
+                        }
+                        this.appendConsole(args[0]);
+                    }
+                    break;
+
+                case 'daemon message':
+                    if (args[0]) {
+                        this.appendConsole(args[0]);
+                    }
+                    break;
+
+                case 'jwt error':
+                case 'daemon error':
+                    if (args[0]) {
+                        this.log(`Daemon error: ${args[0]}`, 'ansi-red');
+                    }
+                    break;
+
                 case 'token expiring':
                     App.request(`/api/client/servers/${this.serverUuid}/websocket`).then(res => {
-                        this.sendEvent('auth', [res.data.token]);
-                    });
+                        if (res && res.data && res.data.token) {
+                            this.sendEvent('auth', [res.data.token]);
+                        }
+                    }).catch(() => {});
                     break;
 
                 case 'token expired':
@@ -245,8 +308,89 @@ class ServerConsole {
         } catch (e) {}
     }
 
+    showInstallBanner(stepText = 'Installing server...') {
+        this.isInstalling = true;
+        if (!this.installStartTime) {
+            this.installStartTime = Date.now();
+        }
+        const banner = document.getElementById('server-install-banner');
+        const stepEl = document.getElementById('install-step-text');
+        const timerEl = document.getElementById('install-elapsed-text');
+        if (banner) banner.style.display = 'block';
+        if (stepEl && stepText) stepEl.textContent = stepText;
+
+        const updateTimer = () => {
+            if (!timerEl || !this.installStartTime) return;
+            const secs = Math.max(0, Math.floor((Date.now() - this.installStartTime) / 1000));
+            const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+            const ss = String(secs % 60).padStart(2, '0');
+            timerEl.textContent = `${mm}:${ss}`;
+        };
+        updateTimer();
+        clearInterval(this.installTimer);
+        this.installTimer = setInterval(updateTimer, 1000);
+    }
+
+    updateInstallStep(rawLine) {
+        if (!this.isInstalling || this.installFinished) {
+            return;
+        }
+        this.installStepCount++;
+        const clean = rawLine.replace(/\x1b\[[0-9;]*m/g, '').trim();
+        const stepEl = document.getElementById('install-step-text');
+        const barEl = document.getElementById('install-progress-bar');
+
+        if (stepEl && clean) {
+            const lower = clean.toLowerCase();
+            if (lower.includes('download') || lower.includes('curl') || lower.includes('wget')) {
+                stepEl.textContent = 'Downloading server files...';
+                if (barEl) barEl.style.width = '40%';
+            } else if (lower.includes('extract') || lower.includes('unzip') || lower.includes('tar ')) {
+                stepEl.textContent = 'Extracting archive...';
+                if (barEl) barEl.style.width = '65%';
+            } else if (lower.includes('install') || lower.includes('npm') || lower.includes('pip') || lower.includes('apt')) {
+                stepEl.textContent = 'Installing dependencies...';
+                if (barEl) barEl.style.width = '75%';
+            } else if (lower.includes('complete') || lower.includes('finished') || lower.includes('done')) {
+                stepEl.textContent = 'Finalizing installation...';
+                if (barEl) barEl.style.width = '92%';
+            } else if (clean.length > 3) {
+                stepEl.textContent = clean.length > 90 ? clean.slice(0, 87) + '...' : clean;
+                if (barEl) {
+                    const pct = Math.min(88, 15 + Math.round(this.installStepCount * 1.5));
+                    barEl.style.width = `${pct}%`;
+                }
+            }
+        }
+    }
+
+    hideInstallBanner() {
+        this.isInstalling = false;
+        this.installFinished = true;
+        this.installStartTime = null;
+        this.installStepCount = 0;
+        clearInterval(this.installTimer);
+        const banner = document.getElementById('server-install-banner');
+        const barEl = document.getElementById('install-progress-bar');
+        if (barEl) barEl.style.width = '100%';
+        if (banner) {
+            banner.style.display = 'none';
+        }
+    }
+
     updateStatus(status) {
         if (!status) status = 'offline';
+        const norm = String(status).toLowerCase();
+
+        // Hide install banner immediately once the server enters a real runtime state
+        if (this.isInstalling && (norm === 'running' || norm === 'starting' || norm === 'stopping')) {
+            this.hideInstallBanner();
+        }
+        // Keep displaying installing only while Wings hasn't finished installing
+        if (this.isInstalling && !this.installFinished && norm === 'offline') {
+            status = 'installing';
+        }
+
         if (this.statusBadge) {
             this.statusBadge.textContent = status;
             this.statusBadge.className = 'badge';
@@ -255,27 +399,49 @@ class ServerConsole {
                 this.statusBadge.classList.add('badge-success');
             } else if (status === 'starting') {
                 this.statusBadge.classList.add('badge-warning');
-            } else if (status === 'stopping') {
+            } else if (status === 'installing') {
+                this.statusBadge.classList.add('badge-info');
+                this.statusBadge.style.backgroundColor = 'rgba(59, 130, 246, 0.18)';
+                this.statusBadge.style.color = '#60a5fa';
+                this.statusBadge.style.borderColor = 'rgba(59, 130, 246, 0.4)';
+            } else if (status === 'stopping' || status === 'install_failed' || status === 'reinstall_failed') {
                 this.statusBadge.classList.add('badge-danger');
             } else {
                 this.statusBadge.classList.add('badge-secondary');
+            }
+
+            if (status !== 'installing') {
+                this.statusBadge.style.backgroundColor = '';
+                this.statusBadge.style.color = '';
+                this.statusBadge.style.borderColor = '';
             }
         }
 
         // Also update any status dots if present
         const statusDots = document.querySelectorAll('#stat-status-dot, .stat-status-dot, .status-pulse-dot');
-        const dotColor = status === 'running' ? '#10b981' : (status === 'starting' ? '#f59e0b' : (status === 'stopping' ? '#ef4444' : '#64748b'));
+        const dotColor = status === 'running'
+            ? '#10b981'
+            : (status === 'starting'
+                ? '#f59e0b'
+                : (status === 'installing'
+                    ? '#3b82f6'
+                    : (status === 'stopping' || status === 'install_failed' || status === 'reinstall_failed'
+                        ? '#ef4444'
+                        : '#64748b')));
         statusDots.forEach(dot => {
             dot.style.backgroundColor = dotColor;
         });
 
-        // Notify backend to update database status so server list stays in sync
-        try {
-            App.request(`/api/client/servers/${this.serverUuid}/status`, {
-                method: 'POST',
-                body: { status }
-            }).catch(() => {});
-        } catch (e) {}
+        // Notify backend only when status actually changed (and don't send 'installing' to updateStatus)
+        if (['running', 'starting', 'stopping', 'offline'].includes(status) && this.lastReportedStatus !== status) {
+            this.lastReportedStatus = status;
+            try {
+                App.request(`/api/client/servers/${this.serverUuid}/status`, {
+                    method: 'POST',
+                    body: { status }
+                }).catch(() => {});
+            } catch (e) {}
+        }
     }
 
     flushReplayLogs() {
@@ -512,14 +678,26 @@ class ServerConsole {
     }
 
     sendPower(action) {
-        // Send power action through panel backend to ensure software-specific stop commands,
-        // permission enforcement, activity logs, and process termination are executed cleanly.
+        if (this.isPowerPending) {
+            App.toast('A power action is already being processed. Please wait a moment.', 'info');
+            return;
+        }
+        if (this.isInstalling && action !== 'kill') {
+            App.toast('Server is currently installing. Please wait for installation to finish.', 'info');
+            return;
+        }
+
+        this.isPowerPending = true;
+        setTimeout(() => { this.isPowerPending = false; }, 1500);
+
+        // Send power action ONCE through panel backend (prevents Wings "locker: cannot acquire lock, already locked" race)
         App.request(`/api/client/servers/${this.serverUuid}/power`, {
             method: 'POST',
             body: { action }
         }).then(res => {
             if (res && res.error) {
                 App.toast(res.error, 'danger');
+                this.log(res.error, 'ansi-yellow');
             } else {
                 App.toast(`Signal '${action}' sent to server.`, 'info');
                 if (action === 'kill' || (action === 'stop' && res && res.status === 'offline')) {
@@ -533,13 +711,6 @@ class ServerConsole {
         }).catch(() => {
             App.toast('Unable to reach the node.', 'danger');
         });
-
-        // Also notify Wings WebSocket if open
-        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-            if (action === 'start' || action === 'kill') {
-                this.sendEvent('set state', [action]);
-            }
-        }
     }
 }
 

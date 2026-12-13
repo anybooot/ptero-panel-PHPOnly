@@ -261,8 +261,75 @@ const App = (() => {
         toast(String(msg), 'info');
     };
 
+    // Global Page Loading Spinner Overlay
+    let loaderTimer = null;
+    let loaderSafetyTimer = null;
+
+    const getLoaderEl = () => document.getElementById('page-loading-overlay');
+
+    const showLoader = (delayMs = 0) => {
+        clearTimeout(loaderTimer);
+        clearTimeout(loaderSafetyTimer);
+        const show = () => {
+            const el = getLoaderEl();
+            if (!el) return;
+            el.style.display = 'flex';
+            requestAnimationFrame(() => el.classList.add('active'));
+            el.setAttribute('aria-hidden', 'false');
+            loaderSafetyTimer = setTimeout(() => hideLoader(), 15000);
+        };
+        if (delayMs > 0) {
+            loaderTimer = setTimeout(show, delayMs);
+        } else {
+            show();
+        }
+    };
+
+    const hideLoader = () => {
+        clearTimeout(loaderTimer);
+        clearTimeout(loaderSafetyTimer);
+        const el = getLoaderEl();
+        if (!el) return;
+        el.classList.remove('active');
+        el.style.display = 'none';
+        el.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', () => hideLoader());
+
     // Global Event Listeners
     document.addEventListener('DOMContentLoaded', () => {
+        hideLoader();
+
+        // Show spinner circle when navigating via internal links (delayed 120ms so fast clicks don't flicker)
+        document.addEventListener('click', (e) => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            if (link.hasAttribute('download') || link.getAttribute('target') === '_blank') return;
+
+            const rawHref = (link.getAttribute('href') || '').trim();
+            if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) return;
+            if (rawHref.includes('/files/download')) return;
+
+            try {
+                const targetUrl = new URL(link.href, window.location.href);
+                if (targetUrl.origin !== window.location.origin) return;
+                if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search && targetUrl.hash) return;
+                showLoader(120);
+            } catch (err) {}
+        });
+
+        // Show spinner on non-AJAX form submissions after confirmation checks
+        document.addEventListener('submit', (e) => {
+            if (e.defaultPrevented) return;
+            const form = e.target;
+            if (!form || form.getAttribute('target') === '_blank') return;
+            const action = (form.getAttribute('action') || '').trim();
+            if (action.startsWith('javascript:')) return;
+            showLoader(120);
+        });
+
         // Intercept form submissions with confirmation dialogs to prevent native popups
         document.addEventListener('submit', function(e) {
             const form = e.target;
@@ -429,7 +496,9 @@ const App = (() => {
         escapeHtml,
         copyToClipboard,
         copy: copyToClipboard,
-        confirm
+        confirm,
+        showLoader,
+        hideLoader
     };
 })();
 

@@ -4,13 +4,33 @@
     <!-- Left Sidebar Box: Server info, IP, Resource widgets & Power controls -->
     <div class="console-sidebar-panel">
         <!-- Server Title & Live Status -->
+        <?php
+            $srvStatus = $server['status'] ?: 'offline';
+            $srvDotColor = match($srvStatus) {
+                'running' => '#10b981',
+                'starting' => '#f59e0b',
+                'installing' => '#3b82f6',
+                'stopping', 'suspended', 'install_failed', 'reinstall_failed' => '#ef4444',
+                default => '#64748b',
+            };
+            $srvBadgeClass = match($srvStatus) {
+                'running' => 'badge-success',
+                'starting' => 'badge-warning',
+                'installing' => 'badge-info',
+                'stopping', 'suspended', 'install_failed', 'reinstall_failed' => 'badge-danger',
+                default => 'badge-secondary',
+            };
+            $srvBadgeStyle = $srvStatus === 'installing'
+                ? 'font-size: 11px; text-transform: uppercase; background-color: rgba(59, 130, 246, 0.18); color: #60a5fa; border-color: rgba(59, 130, 246, 0.4);'
+                : 'font-size: 11px; text-transform: uppercase;';
+        ?>
         <div class="sidebar-block sidebar-header-block">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
                 <h1 class="page-title" style="margin: 0; font-size: 18px; font-weight: 800; word-break: break-all;"><?= \Pterodactyl\Core\View::e($server['name']) ?></h1>
-                <span id="stat-status-dot" class="status-pulse-dot" style="background-color: <?= ($server['status'] === 'running' ? '#10b981' : ($server['status'] === 'starting' ? '#f59e0b' : '#ef4444')) ?>;"></span>
+                <span id="stat-status-dot" class="status-pulse-dot" style="background-color: <?= $srvDotColor ?>;"></span>
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <span id="server-status-badge" class="badge badge-secondary" style="font-size: 11px; text-transform: uppercase;"><?= \Pterodactyl\Core\View::e($server['status'] ?: 'offline') ?></span>
+                <span id="server-status-badge" class="badge <?= $srvBadgeClass ?>" style="<?= $srvBadgeStyle ?>"><?= \Pterodactyl\Core\View::e($srvStatus) ?></span>
                 <span style="font-size: 11.5px; color: var(--text-muted);">Node: <strong style="color: #cbd5e1;"><?= \Pterodactyl\Core\View::e($node['name']) ?></strong></span>
             </div>
         </div>
@@ -102,6 +122,23 @@
 
     <!-- Right Column: Terminal Console Window & Real-time Charts -->
     <div class="console-main-panel">
+        <!-- Live Installation Progress Banner -->
+        <div id="server-install-banner" style="display: <?= $srvStatus === 'installing' ? 'block' : 'none' ?>; margin-bottom: 14px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.35); border-radius: var(--radius-md); padding: 12px 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <span class="page-loading-spinner" style="width: 18px; height: 18px; border-width: 2.5px; flex-shrink: 0;"></span>
+                    <div style="min-width: 0;">
+                        <div style="color: #93c5fd; font-size: 13px; font-weight: 700;">Installing Server</div>
+                        <div id="install-step-text" style="color: #cbd5e1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Waiting for installer output...</div>
+                    </div>
+                </div>
+                <span id="install-elapsed-text" style="font-family: var(--font-mono); font-size: 12px; color: #93c5fd; font-weight: 600; flex-shrink: 0;">00:00</span>
+            </div>
+            <div style="width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden;">
+                <div id="install-progress-bar" style="width: 15%; height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 999px; transition: width 0.35s ease;"></div>
+            </div>
+        </div>
+
         <!-- Terminal Box -->
         <div class="terminal-wrapper" style="margin-bottom: 20px; position: relative;">
             <div class="terminal-header-bar" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; background: #121319; border-bottom: 1px solid var(--border-color); border-radius: var(--radius-md) var(--radius-md) 0 0;">
@@ -115,7 +152,7 @@
             </div>
 
             <?php if (!empty($canConsole)): ?>
-                <div id="terminal-window" class="terminal-window" style="border-top-left-radius: 0; border-top-right-radius: 0;"></div>
+                <div id="terminal-window" class="terminal-window" data-server-status="<?= \Pterodactyl\Core\View::e($srvStatus) ?>" style="border-top-left-radius: 0; border-top-right-radius: 0;"></div>
                 <div class="terminal-input-bar">
                     <span class="terminal-prompt-icon">&gt;</span>
                     <input type="text" id="terminal-command-input" class="terminal-input" placeholder="Type a command and press Enter... (or 'clear' to clear console)" autocomplete="off" spellcheck="false">

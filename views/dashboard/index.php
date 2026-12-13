@@ -80,7 +80,10 @@
     .server-row-item.status-starting {
         border-left-color: #f59e0b;
     }
-    .server-row-item.status-stopping, .server-row-item.status-suspended {
+    .server-row-item.status-installing {
+        border-left-color: #3b82f6;
+    }
+    .server-row-item.status-stopping, .server-row-item.status-suspended, .server-row-item.status-install_failed, .server-row-item.status-reinstall_failed {
         border-left-color: #ef4444;
     }
     .server-row-item.status-offline {
@@ -199,13 +202,15 @@
                 $badgeClass = match($status) {
                     'running' => 'badge-success',
                     'starting' => 'badge-warning',
-                    'stopping', 'suspended' => 'badge-danger',
+                    'installing' => 'badge-info',
+                    'stopping', 'suspended', 'install_failed', 'reinstall_failed' => 'badge-danger',
                     default => 'badge-secondary',
                 };
                 $statusDotColor = match($status) {
                     'running' => '#10b981',
                     'starting' => '#f59e0b',
-                    'stopping', 'suspended' => '#ef4444',
+                    'installing' => '#3b82f6',
+                    'stopping', 'suspended', 'install_failed', 'reinstall_failed' => '#ef4444',
                     default => '#64748b',
                 };
                 $ip = $srv['allocation_alias'] ?: $srv['allocation_ip'];
@@ -288,10 +293,15 @@
             const row = document.getElementById(`server-row-${shortId}`);
             if (!badge || !dot) return;
 
+            const currentText = badge.textContent.trim().toLowerCase();
+            if (currentText === 'installing' && status === 'offline') {
+                return; // Keep showing installing while Wings finishes installation
+            }
+
             badge.textContent = status;
             badge.className = 'badge';
             if (row) {
-                row.classList.remove('status-running', 'status-starting', 'status-stopping', 'status-suspended', 'status-offline');
+                row.classList.remove('status-running', 'status-starting', 'status-installing', 'status-stopping', 'status-suspended', 'status-offline', 'status-install_failed', 'status-reinstall_failed');
                 row.classList.add(`status-${status}`);
             }
 
@@ -301,7 +311,10 @@
             } else if (status === 'starting') {
                 badge.classList.add('badge-warning');
                 dot.style.backgroundColor = '#f59e0b';
-            } else if (status === 'stopping') {
+            } else if (status === 'installing') {
+                badge.classList.add('badge-info');
+                dot.style.backgroundColor = '#3b82f6';
+            } else if (status === 'stopping' || status === 'install_failed' || status === 'reinstall_failed') {
                 badge.classList.add('badge-danger');
                 dot.style.backgroundColor = '#ef4444';
             } else {
@@ -309,6 +322,19 @@
                 dot.style.backgroundColor = '#64748b';
             }
         };
+
+        const activeSockets = new Set();
+        let isVerifying = false;
+
+        const closeAllSockets = () => {
+            activeSockets.forEach(ws => {
+                try { ws.close(); } catch (e) {}
+            });
+            activeSockets.clear();
+        };
+
+        window.addEventListener('pagehide', closeAllSockets);
+        window.addEventListener('beforeunload', closeAllSockets);
 
         const verifyServerStatus = async (card) => {
             const uuid = card.getAttribute('data-server-uuid');
@@ -320,12 +346,19 @@
                 if (!res || !res.data || !res.data.socket || res.reachable === false || res.error) return;
 
                 const ws = new WebSocket(res.data.socket);
+                activeSockets.add(ws);
                 let receivedStatus = false;
+
+                const cleanup = () => {
+                    clearTimeout(timeout);
+                    activeSockets.delete(ws);
+                };
 
                 const timeout = setTimeout(() => {
                     if (!receivedStatus) {
                         try { ws.close(); } catch(e) {}
                     }
+                    cleanup();
                 }, 4000);
 
                 ws.onopen = () => {
@@ -335,38 +368,54 @@
                 ws.onmessage = (e) => {
                     try {
                         const msg = JSON.parse(e.data);
-                        if (msg.event === 'status') {
+                        if (msg.event === 'status' && !receivedStatus) {
                             receivedStatus = true;
-                            clearTimeout(timeout);
                             const st = msg.args[0] || 'offline';
+                            const badge = document.getElementById(`badge-${shortId}`);
+                            const prevStatus = badge ? badge.textContent.trim().toLowerCase() : '';
                             updateCardStatus(shortId, st);
-                            App.request(`/api/client/servers/${uuid}/status`, {
-                                method: 'POST',
-                                body: { status: st }
-                            }).catch(() => {});
-                            ws.close();
+                            if (prevStatus !== String(st).toLowerCase()) {
+                                App.request(`/api/client/servers/${uuid}/status`, {
+                                    method: 'POST',
+                                    body: { status: st }
+                                }).catch(() => {});
+                            }
+                            // Wait briefly before closing so Wings finishes flushing its initial stats frame
+                            setTimeout(() => {
+                                cleanup();
+                                try {
+                                    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+                                        ws.close(1000, 'status check complete');
+                                    }
+                                } catch (err) {}
+                            }, 350);
                         }
                     } catch(err) {}
                 };
 
-                ws.onerror = () => {
-                    clearTimeout(timeout);
-                };
+                ws.onclose = cleanup;
+                ws.onerror = cleanup;
             } catch (err) {
                 // If node is unreachable, status remains offline
             }
         };
 
+        const verifyAllCards = (cards) => {
+            if (isVerifying || document.hidden) return;
+            isVerifying = true;
+            const list = Array.from(cards);
+            list.forEach((c, idx) => {
+                setTimeout(() => verifyServerStatus(c), idx * 80);
+            });
+            setTimeout(() => { isVerifying = false; }, Math.max(5000, list.length * 100));
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             const cards = document.querySelectorAll('[data-server-card="true"]');
-            cards.forEach(c => verifyServerStatus(c));
+            verifyAllCards(cards);
 
             // Periodic refresh every 30 seconds
-            setInterval(() => {
-                if (!document.hidden) {
-                    cards.forEach(c => verifyServerStatus(c));
-                }
-            }, 30000);
+            setInterval(() => verifyAllCards(cards), 30000);
         });
     })();
     </script>

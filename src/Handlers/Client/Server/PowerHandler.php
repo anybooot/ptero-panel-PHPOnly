@@ -34,7 +34,14 @@ class PowerHandler
             return Response::json(['error' => 'You do not have permission to execute this power action.'], 403);
         }
 
+        // Prevent sending duplicate power actions while server is installing
+        $currentStatus = strtolower(trim((string)($server['status'] ?? '')));
+        if ($currentStatus === 'installing' && $action !== 'kill') {
+            return Response::json(['error' => 'Server is currently installing. Please wait for installation to finish.'], 200);
+        }
+
         try {
+            \Pterodactyl\Core\Session::close();
             $newStatus = null;
 
             if ($action === 'kill') {
@@ -118,13 +125,12 @@ class PowerHandler
 
             return Response::json(['success' => true, 'status' => $newStatus]);
         } catch (\Throwable $e) {
-            // Final fallback: try direct Wings power action if not already tried
-            try {
-                WingsClient::sendPowerAction($server['node'], $server['uuid'], $action);
-                return Response::json(['success' => true]);
-            } catch (\Throwable) {
-                return Response::json(['error' => 'Unable to reach the node.'], 200);
+            $errMsg = $e->getMessage();
+            $code = (int)$e->getCode();
+            if ($code === 409 || str_contains(strtolower($errMsg), 'lock') || str_contains(strtolower($errMsg), 'installing')) {
+                return Response::json(['error' => 'Server is busy (another action or install is already in progress). Please wait a moment.'], 200);
             }
+            return Response::json(['error' => $errMsg ?: 'Unable to reach the node.'], 200);
         }
     }
 
@@ -254,6 +260,7 @@ class PowerHandler
 
     public function updateStatus(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $status = trim((string)$request->input('status', ''));
         if (!in_array($status, ['running', 'starting', 'stopping', 'offline'], true)) {
@@ -270,6 +277,7 @@ class PowerHandler
 
     public function getStatus(Request $request): Response
     {
+        \Pterodactyl\Core\Session::close();
         $server = $request->getAttribute('server');
         $row = Database::queryOne("SELECT `status` FROM `servers` WHERE `id` = :id", ['id' => $server['id']]);
         return Response::json(['status' => $row['status'] ?: 'offline']);

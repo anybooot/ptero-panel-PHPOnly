@@ -407,6 +407,7 @@ YAML;
 
     public function systemInfo(Request $request, string $id): Response
     {
+        Session::close();
         $node = Database::queryOne("SELECT * FROM `nodes` WHERE `id` = :id LIMIT 1", ['id' => $id]);
         if (!$node) {
             return Response::json(['error' => 'Node not found.'], 404);

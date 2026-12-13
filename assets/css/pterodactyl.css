@@ -1057,3 +1057,47 @@ input[type="radio"]:disabled {
     top: -4px;
     transform: rotate(135deg);
 }
+
+/* Global Page Navigation Loading Spinner */
+#page-loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999990;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(11, 13, 19, 0.55);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+#page-loading-overlay.active {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+}
+.page-loading-spinner {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3.5px solid rgba(255, 255, 255, 0.14);
+    border-top-color: #3b82f6;
+    animation: pteroSpin 0.75s linear infinite;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.25);
+}
+.page-loading-text {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+@keyframes pteroSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}

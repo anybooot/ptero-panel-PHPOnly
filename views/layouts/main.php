@@ -102,6 +102,12 @@
         </div>
     </div>
 
+    <!-- Global Page Loading Spinner -->
+    <div id="page-loading-overlay" aria-hidden="true" role="status" style="display: none;">
+        <div class="page-loading-spinner"></div>
+        <div class="page-loading-text">Loading...</div>
+    </div>
+
     <div id="toast-container"></div>
 </body>
 </html>

@@ -51,7 +51,19 @@ class View
     public static function asset(string $path): string
     {
         $clean = ltrim($path, '/');
-        return self::url('/' . $clean);
+        $url = self::url('/' . $clean);
+        $rootDir = dirname(__DIR__, 2);
+        $rel = str_replace('/', DIRECTORY_SEPARATOR, $clean);
+        foreach ([$rootDir . DIRECTORY_SEPARATOR . $rel, $rootDir . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . $rel] as $candidate) {
+            if (is_file($candidate)) {
+                $mtime = @filemtime($candidate);
+                if ($mtime) {
+                    return $url . '?v=' . $mtime;
+                }
+                break;
+            }
+        }
+        return $url;
     }
 
     public static function render(string $template, array $data = []): string

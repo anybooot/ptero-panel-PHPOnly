@@ -30,10 +30,43 @@ class ServerInstallHandler
             ['id' => $server['egg_id']]
         );
 
+        // Support official Pterodactyl egg inheritance (copy_script_from) while keeping custom eggs intact
+        $scriptEgg = $egg;
+        if (!empty($egg['copy_script_from']) && empty(trim((string)($egg['script_install'] ?? '')))) {
+            $parentEgg = Database::queryOne(
+                "SELECT * FROM `eggs` WHERE `id` = :id LIMIT 1",
+                ['id' => (int)$egg['copy_script_from']]
+            );
+            if ($parentEgg) {
+                $scriptEgg = $parentEgg;
+            }
+        }
+
+        $container = trim((string)($scriptEgg['script_container'] ?? ''));
+        if ($container === '') {
+            $container = trim((string)($scriptEgg['copy_script_container'] ?? ''));
+        }
+        if ($container === '') {
+            $container = 'ghcr.io/pterodactyl/installers:alpine';
+        }
+
+        $entrypoint = trim((string)($scriptEgg['script_entry'] ?? ''));
+        if ($entrypoint === '') {
+            $entrypoint = trim((string)($scriptEgg['copy_script_entry'] ?? ''));
+        }
+        if ($entrypoint === '') {
+            $entrypoint = 'ash';
+        }
+
+        $script = (string)($scriptEgg['script_install'] ?? '');
+        if (trim($script) === '') {
+            $script = (string)($scriptEgg['copy_script_install'] ?? '');
+        }
+
         return Response::json([
-            'container_image' => $egg['script_container'] ?? $egg['copy_script_container'] ?? 'ghcr.io/pterodactyl/installers:alpine',
-            'entrypoint' => $egg['script_entry'] ?? $egg['copy_script_entry'] ?? 'ash',
-            'script' => $egg['script_install'] ?? $egg['copy_script_install'] ?? '',
+            'container_image' => $container,
+            'entrypoint' => $entrypoint,
+            'script' => $script,
         ]);
     }
 
@@ -55,6 +88,9 @@ class ServerInstallHandler
         $status = null;
         if (!$successful) {
             $status = $reinstall ? 'reinstall_failed' : 'install_failed';
+        } else {
+            // Mark as starting so panel doesn't flash offline while server boots after install/download
+            $status = 'starting';
         }
 
         if ($server['status'] === 'suspended') {
@@ -65,6 +101,15 @@ class ServerInstallHandler
             "UPDATE `servers` SET `status` = :status, `installed_at` = NOW() WHERE `id` = :id",
             ['status' => $status, 'id' => $server['id']]
         );
+
+        // Auto-start server after reinstall finishes (for initial create, Wings already receives start_on_completion: true)
+        if ($successful && $reinstall && $status !== 'suspended') {
+            try {
+                \Pterodactyl\Wings\WingsClient::sendPowerAction($node, $server['uuid'], 'start');
+            } catch (\Throwable) {
+                // If node already started it or lock is held, ignore safely
+            }
+        }
 
         return Response::noContent();
     }
