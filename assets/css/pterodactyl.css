@@ -195,6 +195,85 @@ a:hover {
     font-weight: 600;
 }
 
+.subnav-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    padding: 13px 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.subnav-more-btn:hover {
+    color: var(--text-primary);
+}
+
+.subnav-more-btn.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--color-primary);
+}
+
+.subnav-addon-menu {
+    display: none;
+    position: fixed;
+    min-width: 190px;
+    max-width: 280px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 6px;
+    z-index: 10000;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+
+.subnav-addon-menu.open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.subnav-addon-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.subnav-addon-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+}
+
+.subnav-addon-item.active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-heading);
+    font-weight: 600;
+}
+
+.subnav-addon-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
 /* ================= Main Container ================= */
 .main-container {
     flex: 1;

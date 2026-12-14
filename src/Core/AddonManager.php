@@ -32,6 +32,9 @@ class AddonManager
     /** @var array<int, array<string, mixed>> */
     private static array $adminNavItems = [];
 
+    /** @var array<int, array<string, mixed>> */
+    private static array $serverNavItems = [];
+
     /** @var array<int, string> */
     private static array $headStyles = [];
 
@@ -509,6 +512,7 @@ class AddonManager
 
         self::$hooks = [];
         self::$adminNavItems = [];
+        self::$serverNavItems = [];
         self::$headStyles = [];
         self::$headHtml = [];
         self::$bodyScripts = [];
@@ -580,6 +584,23 @@ class AddonManager
                         'url' => (string)$item['url'],
                         'tab' => (string)($item['tab'] ?? $addon['id']),
                         'icon' => isset($item['icon']) && is_string($item['icon']) ? $item['icon'] : null,
+                        'addon_id' => $addon['id'],
+                    ];
+                }
+            }
+
+            // Custom Server subnav navigation items (displayed inside the 3-dots menu on the right)
+            if (!empty($raw['server_nav']) && is_array($raw['server_nav'])) {
+                foreach ($raw['server_nav'] as $item) {
+                    if (!is_array($item) || empty($item['label']) || empty($item['url'])) {
+                        continue;
+                    }
+                    self::$serverNavItems[] = [
+                        'label' => (string)$item['label'],
+                        'url' => (string)$item['url'],
+                        'tab' => (string)($item['tab'] ?? $addon['id']),
+                        'icon' => isset($item['icon']) && is_string($item['icon']) ? $item['icon'] : null,
+                        'visible' => isset($item['visible']) && is_callable($item['visible']) ? $item['visible'] : null,
                         'addon_id' => $addon['id'],
                     ];
                 }
@@ -663,6 +684,49 @@ class AddonManager
     public static function getAdminNavItems(): array
     {
         return self::$adminNavItems;
+    }
+
+    /**
+     * Return custom server subnav navigation items from active addons,
+     * filtered by each item's optional `visible($server, $user)` callback.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, mixed>|null $user
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getServerNavItems(array $server, ?array $user = null): array
+    {
+        $items = [];
+        $serverSlug = (string)($server['uuidShort'] ?? $server['uuid'] ?? $server['id'] ?? '');
+
+        foreach (self::$serverNavItems as $item) {
+            if (!empty($item['visible']) && is_callable($item['visible'])) {
+                try {
+                    $allowed = ($item['visible'])($server, $user);
+                    if (!$allowed) {
+                        continue;
+                    }
+                } catch (\Throwable) {
+                    continue;
+                }
+            }
+
+            $url = str_replace(
+                ['{server}', '{uuid}', '{id}'],
+                [$serverSlug, (string)($server['uuid'] ?? $serverSlug), (string)($server['id'] ?? $serverSlug)],
+                (string)$item['url']
+            );
+
+            $items[] = [
+                'label' => (string)$item['label'],
+                'url' => $url,
+                'tab' => (string)$item['tab'],
+                'icon' => $item['icon'],
+                'addon_id' => (string)$item['addon_id'],
+            ];
+        }
+
+        return $items;
     }
 
     /**
