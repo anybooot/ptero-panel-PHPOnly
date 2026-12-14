@@ -1,377 +1,226 @@
 # Ptero Panel PHPOnly
 
-<p align="center">
-  <strong>PTERO PANEL PHPONLY</strong>
-  <br>
-  <em>A PHP-powered alternative to Pterodactyl Panel.</em>
-  <br><br>
-  Rebuilt using PHP, HTML5, CSS3 and Vanilla JavaScript.
-</p>
+A PHP-based alternative interface for managing servers in the Pterodactyl ecosystem.
 
-<p align="center">
-  https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white
-  https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white
-  https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white
-  https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black
-  https://img.shields.io/badge/MySQL-MariaDB-4479A1?style=for-the-badge&logo=mysql&logoColor=white
-</p>
+> **Project status:** Independent project under development. This is not an official Pterodactyl release. Verify compatibility with your existing Pterodactyl and Wings installation before using it in production.
 
----
+## Table of contents
 
-## About
+- [About the project](#about-the-project)
+- [Technologies and requirements](#technologies-and-requirements)
+- [Quick installation](#quick-installation)
+- [Initial configuration](#initial-configuration)
+- [Project structure](#project-structure)
+- [Creating addons](#creating-addons)
+- [Security](#security)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License and credits](#license-and-credits)
 
-**Ptero Panel PHPOnly** is an alternative implementation of the Pterodactyl Panel, focused on replacing its original React and Laravel architecture with a pure PHP-based implementation.
+## About the project
 
-The project aims to preserve the original Pterodactyl ecosystem and infrastructure while rebuilding the panel using:
+Ptero Panel PHPOnly aims to provide a PHP implementation of a panel for managing servers in the Pterodactyl ecosystem.
 
-- PHP 8.2+
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- MySQL / MariaDB
+The project's main principles are:
 
-The goal is to maintain compatibility with existing Pterodactyl infrastructure, including Wings, Docker, WebSockets, databases, server configurations and communication protocols.
+- PHP backend.
+- HTML5 and CSS3 interface.
+- Vanilla JavaScript, with no mandatory frontend framework.
+- No React, Laravel, or Vue as the foundation of the interface.
+- Integration with existing Pterodactyl infrastructure where the relevant features have been implemented and tested.
 
-### Core principles
+### Planned and available functionality
 
-- No React.
-- No Laravel.
-- No Vue.
-- No frontend frameworks.
-- No Node.js frontend dependencies.
-- Native PHP backend.
-- Existing Pterodactyl infrastructure compatibility.
+Depending on the implementation status of the version you are using, the panel may include:
 
-## Technology Stack
+- Dashboard and account management.
+- Server management and console access.
+- Server status and resource information.
+- File manager.
+- Startup parameter management.
+- Database, backup, and schedule management.
+- Administration of users, nodes, locations, Nests, Eggs, and allocations.
+- Communication with Pterodactyl Wings, Docker, and WebSockets.
 
-| Component | Technology |
+This list describes the project's intended scope. Do not assume that every listed feature is available in every version; check the actual implementation.
+
+## Technologies and requirements
+
+### Recommended requirements
+
+- PHP **8.2 or newer**.
+- MySQL 8+ or MariaDB.
+- A web server with PHP support: Apache, Nginx with PHP-FPM, or a compatible shared hosting provider.
+- PHP extensions required by the features you use:
+  - `pdo` and `pdo_mysql`
+  - `curl`
+  - `openssl`
+  - `json`
+  - `mbstring`
+- HTTPS enabled for your panel domain.
+
+Some features may require additional PHP extensions or server configuration. Follow any requirements reported by the installer.
+
+## Quick installation
+
+The basic installation is designed to be completed in your browser. You should not need to create the first administrator account manually through a terminal.
+
+1. Download the project archive from [GitHub](https://github.com/anybooot/ptero-panel-PHPOnly), or clone/download the repository.
+2. Extract the archive and upload **all project files**, preserving the directory structure, to a hosting account that supports PHP 8.2 or newer.
+3. Configure your domain or subdomain to serve the project's PHP entry point. If your hosting provider allows you to set the document root, use the `public/` directory. On shared hosting, preserve the project structure and the included `.htaccess` rules.
+4. Open your domain in a browser. If the installer does not start automatically, try `/setup` or `setup.php`, depending on your hosting configuration.
+5. Follow the instructions displayed by the installer.
+
+**Important:** Do not upload only the `public/` directory. The application also needs the project's internal directories. At the same time, internal application files and directories must not be directly downloadable or accessible from the web.
+
+### Using the installer
+
+The setup wizard is the starting point for a new installation. In the browser:
+
+1. Enter the basic settings requested by the installer.
+2. Configure the database connection, if prompted.
+3. Save the application configuration.
+4. Create your first user account and assign it the administrator role using the option provided by the installer.
+5. Finish setup and sign in to the panel with the account you created.
+
+The exact field names and steps may differ between versions. If the wizard requests additional information, follow the instructions shown on screen.
+
+### If the installer does not open
+
+- Make sure your domain points to the correct project directory.
+- Confirm that PHP 8.2 or newer is enabled.
+- Make sure the required PHP extensions are installed and enabled.
+- Check your `.htaccess` rules and the web server's rewrite configuration.
+- Review your PHP and web server error logs.
+
+## Initial configuration
+
+After installation, sign in with your administrator account and review the panel's general settings.
+
+Before connecting real servers:
+
+- Configure the URLs and credentials required to connect to your Pterodactyl infrastructure.
+- Verify that the panel can reach the nodes running Wings.
+- Check network, firewall, and WebSocket settings.
+- Confirm that server operations work as expected.
+- Enable HTTPS and keep backups of your database and configuration.
+
+If you are migrating from an existing Pterodactyl installation, create a backup before making changes and explicitly verify database schema compatibility. **Do not import a new schema over an existing database**, and do not run destructive operations unless you understand exactly what they change.
+
+## Project structure
+
+The repository's main directories and files include:
+
+| Directory/file | Purpose |
 |---|---|
-| Backend | PHP |
-| Frontend | HTML5 |
-| Styling | CSS3 |
-| JavaScript | Vanilla JavaScript |
-| Database | MySQL / MariaDB |
-| Database connection | PDO |
-| Server management | Pterodactyl Wings |
-| Container management | Docker |
-| Real-time communication | WebSockets |
-| HTTP communication | PHP / Fetch API |
+| `assets/` | Static application resources |
+| `database/` | Database-related files and resources |
+| `public/` | Public entry point and web-accessible resources |
+| `src/` | Application source code |
+| `views/` | User interface views and templates |
+| `index.php` | Project-root entry point |
+| `setup.php` | Installation wizard entry point |
+| `cli.php` | Interface for available command-line operations |
+| `.env.example` | Example environment configuration |
 
----
+Keep the directory structure intact when copying or updating the project.
 
-# Installation Guide
+## Creating addons
 
-Follow these instructions to install and configure Ptero Panel PHPOnly on your hosting or VPS.
+Addons provide a way to extend the panel without mixing extension code into the core application.
 
-## 1. Hosting Requirements
+### Before you start
 
-Your hosting provider must support PHP and have the following standard PHP extensions enabled.
+1. Inspect the file in the project that defines or loads addons. Check exactly how extensions are discovered.
+2. Follow the directory naming, file naming, and metadata format expected by the current implementation.
+3. Check which integration points the addon loader provides. Do not assume that every PHP file placed in a directory will be loaded automatically.
 
-### PHP Version
+### Recommended addon workflow
 
-- PHP 8.2 or newer (PHP 8.3+ recommended).
+1. Create a separate directory for your addon in the location recognized by the add-on system in your version of the panel.
+2. Add the identification or manifest file required by the loader, including the addon's name, version, and description if those fields are required.
+3. Create the PHP entry file using the signature and loading mechanism defined by the project.
+4. Keep the addon's PHP code, templates, stylesheets, and scripts inside its own directory.
+5. Use the panel's public APIs and functions where available. Avoid modifying core files.
+6. Test the addon on a development installation before enabling it on a live panel.
 
-### Required PHP Extensions
+### Example directory layout
 
-Make sure the following extensions are enabled:
+The following is a conceptual example of how an addon could be organized. **It is not a guaranteed manifest format or API for the current panel version.** Adapt the names and files to the actual loader implementation in the repository.
 
-- `pdo` and `pdo_mysql` – Database connectivity.
-- `curl` – Communication with Wings.
-- `openssl` – Encryption and token signing.
-- `json` – JSON processing.
-- `mbstring` – Multibyte string handling.
-- `session` – Session management.
-
-Depending on the enabled features, additional PHP extensions may be required.
-
-### Database
-
-- MySQL 8.0+ or MariaDB.
-- A database and database user with the required permissions.
-
-### Web Server
-
-Supported environments:
-
-- Apache with `mod_rewrite`.
-- Nginx with PHP-FPM.
-- cPanel / Shared Hosting with PHP support.
-
----
-
-## 2. Uploading the Files
-
-Download or clone the repository and upload the project files to your hosting.
-
-### VPS / Nginx
-
-Configure your Nginx Document Root to point directly to the project's `public/` directory.
-
-Example:
-
-```nginx
-root /var/www/ptero-panel/public;
+```text
+my-addon/
+├── addon.json       # Addon metadata, if required by the loader
+├── main.php         # Entry point, following the loader's requirements
+├── views/           # Addon templates and views
+├── assets/
+│   ├── css/
+│   └── js/
+└── README.md        # Addon documentation
 ```
 
-Make sure PHP-FPM is configured correctly.
+### Addon development recommendations
 
-### cPanel / Shared Hosting
+- Use unique names for addons, functions, classes, and constants.
+- Validate and sanitize all user-provided input.
+- Use parameterized SQL queries (PDO); never concatenate user input into SQL statements.
+- Check user roles and permissions before performing administrative actions.
+- Protect state-changing actions against CSRF using the project's security mechanisms.
+- Never expose API keys, passwords, tokens, or connection details.
+- Do not accept and execute arbitrary user-supplied code or dynamically evaluate PHP.
+- Document installation, configuration, permissions, and uninstallation.
+- State which panel versions the addon has been tested with.
 
-Upload the project files to your hosting directory.
+### Important note about addon compatibility
 
-If your hosting uses `public_html`, follow the project's directory structure and ensure that the web server routes public requests through the `public/` directory.
+Addon documentation must match the actual implementation of the add-on loader in the repository. Until that contract is explicitly documented, the example above should be treated as an organizational suggestion, not as an addon that can be installed simply by copying the folder.
 
-The root `.htaccess` file can redirect requests to `public/` on compatible Apache hosting.
+## Security
 
-**Important:** Never expose internal application files, configuration files, logs or `.env` through the public web directory.
-
----
-
-## 3. Environment Configuration
-
-Create your `.env` file by copying `.env.example`.
-
-Example:
-
-```env
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=database_name
-DB_USERNAME=database_user
-DB_PASSWORD=database_password
-
-APP_URL=https://your-domain.ro
-```
-
-Replace the example values with your actual database credentials and domain.
-
-| Variable | Description |
-|---|---|
-| DB_HOST | MySQL server address |
-| DB_PORT | MySQL port |
-| DB_DATABASE | Database name |
-| DB_USERNAME | Database username |
-| DB_PASSWORD | Database password |
-| APP_URL | Your panel URL |
-
-Keep your `.env` file private and never upload it to a public GitHub repository.
-
----
-
-## 4. Database Setup
-
-### If you already have Pterodactyl installed
-
-If you are migrating from an existing Pterodactyl installation:
-
-1. Back up your existing database.
-2. Configure the existing database credentials in `.env`.
-3. Verify that the PHP application supports your existing database schema.
-4. Test the panel with your existing data.
-
-The panel is intended to preserve existing users, servers, nodes and configurations.
-
-**Do not import `mysql-schema.sql` over an existing database.** Do not run destructive migrations or recreate existing tables.
-
-### If this is a completely fresh installation
-
-1. Open phpMyAdmin or your MySQL console.
-2. Create a new database.
-3. Import the `mysql-schema.sql` file.
-4. Configure the database credentials in `.env`.
-
-Example:
-
-```sql
-CREATE DATABASE ptero_panel;
-```
-
-Import the schema into the newly created database.
-
----
-
-## 5. Creating the Administrator Account
-
-For a fresh installation, open a terminal in the project directory and run:
-
-```bash
-php cli.php user:make
-```
-
-Follow the prompts to create your first administrator account.
-
-### Loading Default Eggs
-
-To import the default game configurations, including Minecraft, Rust, CS:GO and others, run:
-
-```bash
-php cli.php db:seed-eggs
-```
-
-This command should be used according to the project's database initialization requirements.
-
----
-
-## 6. Wings Configuration
-
-Ptero Panel PHPOnly is designed to communicate with the existing Pterodactyl Wings infrastructure.
-
-Make sure that:
-
-- Wings is installed and running on your nodes.
-- Your nodes are configured correctly.
-- The panel has the correct Wings API credentials.
-- The configured Wings URLs are reachable.
-- Firewall rules allow the required communication.
-- WebSocket connections are permitted.
-
-The panel must use the existing Wings communication protocols.
-
-**You do not need to reinstall Docker or recreate your existing game servers just to replace the panel**, provided compatibility with your existing installation has been verified.
-
-For more information:
-
-- [Wings Documentation](https://pterodactyl.io/wings/1.0/installing.html)
-
----
-
-## 7. Final Checks
-
-Before using the panel, verify the following:
-
-- [ ] PHP version is supported.
-- [ ] Required PHP extensions are enabled.
-- [ ] Database credentials are correct.
-- [ ] `.env` is configured.
-- [ ] Database schema is initialized.
-- [ ] Administrator account exists.
-- [ ] Web server points to the correct public directory.
-- [ ] Wings API connectivity works.
-- [ ] WebSocket connections work.
-- [ ] File permissions are configured securely.
-- [ ] HTTPS is enabled.
-
----
+- Always use HTTPS.
+- Use strong passwords for administrator accounts and database users.
+- Never publish your `.env` file or commit it to Git.
+- Do not expose logs, configuration files, or internal application directories publicly.
+- Grant write permissions only to directories that actually need them.
+- Keep the panel and its addons up to date.
+- Back up your data before updates, migrations, or addon installations.
+- Install addons only from sources you trust.
 
 ## Troubleshooting
 
-### Blank page or HTTP 500
+### The page is blank or returns HTTP 500
 
-Check:
+Check your PHP version, enabled extensions, and PHP/web server logs. Enable detailed error display only temporarily in a development environment; never leave detailed errors publicly visible.
 
-- PHP version.
-- Required extensions.
-- `.env` configuration.
-- Database connection.
-- PHP error logs.
-- Web server error logs.
+### The `/setup` route returns 404
 
-### Database connection errors
+Check that `setup.php` exists, that your domain points to the project, and that rewrite rules are enabled. You can also try opening `setup.php` directly.
 
-Verify:
+### The installer cannot save settings
 
-- Database hostname.
-- Database port.
-- Database name.
-- Username and password.
-- MySQL permissions.
+Check the permissions of directories the application needs to write to and confirm that your hosting provider allows the required PHP extensions.
 
-### Wings connection errors
+### The panel cannot communicate with Wings
 
-Verify:
+Check the node URL, API credentials, TLS certificate, firewall rules, and connectivity between the web server and the node.
 
-- Wings is running.
-- API credentials are correct.
-- Node configuration is correct.
-- Firewall allows communication.
-- SSL certificates are valid when using HTTPS.
+### The live console does not work
 
-### WebSocket connection errors
+Check WebSocket support in your web server or reverse proxy configuration, along with your firewall rules.
 
-Check your reverse proxy, firewall and WebSocket configuration.
+## Contributing
 
----
+Contributions are welcome. For larger changes, open a discussion or issue in the repository first.
 
-# Features
+- Follow the existing coding style.
+- Do not include secrets or personal configuration.
+- Test your changes before submitting a Pull Request.
+- Document new features and configuration changes.
 
-The project aims to provide the core functionality of the original Pterodactyl Panel.
+## License and credits
 
-### User Panel
+See the `LICENSE.md` file in the repository for the applicable license terms.
 
-- Dashboard.
-- Server management.
-- Server console.
-- Live resource statistics.
-- File manager.
-- File uploads and downloads.
-- Startup configuration.
-- Database management.
-- Backups.
-- Schedules.
-- Account settings.
-- API management.
+Ptero Panel PHPOnly is an independent project built for the Pterodactyl ecosystem. Pterodactyl and associated trademarks belong to their respective owners. This project is not an official Pterodactyl release.
 
-### Administration
-
-- User management.
-- Server management.
-- Node management.
-- Location management.
-- Nest management.
-- Egg management.
-- Allocation management.
-- System configuration.
-
-### Infrastructure
-
-- Pterodactyl Wings integration.
-- Docker compatibility.
-- MySQL / MariaDB.
-- WebSocket communication.
-- Server power controls.
-- Resource monitoring.
-- File operations.
-
----
-
-# Original Pterodactyl Project
-
-Ptero Panel PHPOnly is built around the Pterodactyl ecosystem.
-
-Useful resources:
-
-- [Pterodactyl Website](https://pterodactyl.io)
-- [Original Pterodactyl Repository](https://github.com/pterodactyl/panel)
-- [Panel Documentation](https://pterodactyl.io/panel/1.0/getting_started.html)
-- [Wings Documentation](https://pterodactyl.io/wings/1.0/installing.html)
-- [Pterodactyl Discord](https://discord.gg/pterodactyl)
-
----
-
-# Project Status
-
-Development is ongoing.
-
-The project focuses on rebuilding the original panel architecture using PHP while maintaining compatibility with the Pterodactyl ecosystem.
-
-Features should be considered complete only after implementation and testing.
-
----
-
-# License & Credits
-
-Pterodactyl is an open-source project originally created by Dane Everitt and its contributors.
-
-Ptero Panel PHPOnly is an independent project and is not an official Pterodactyl release.
-
-Pterodactyl trademarks and original code remain subject to their respective ownership and license terms.
-
-See [LICENSE](./LICENSE) for licensing information.
-
----
-
-<p align="center">
-  <strong>Ptero Panel PHPOnly</strong>
-  <br>
-  <em>Pure PHP. Full control. Pterodactyl compatibility.</em>
-</p>
+Repository: https://github.com/anybooot/ptero-panel-PHPOnly
