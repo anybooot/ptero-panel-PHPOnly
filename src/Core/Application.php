@@ -43,6 +43,10 @@ class Application
         View::setBaseDir($this->basePath . DIRECTORY_SEPARATOR . 'views');
         View::share('appUrl', Config::get('APP_URL', 'http://localhost'));
 
+        // Initialize & boot active addons
+        AddonManager::init($this->basePath);
+        AddonManager::boot();
+
         // Initialize Router
         $this->router = new Router();
         Routes::register($this->router);

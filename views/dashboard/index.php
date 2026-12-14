@@ -1,5 +1,7 @@
 <?php $this->extend('layouts.main'); ?>
 
+<?= \Pterodactyl\Core\AddonManager::renderHook('dashboard_top') ?>
+
 <div class="page-header" style="margin-bottom: 24px;">
     <div>
         <h1 class="page-title" style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">Servers</h1>

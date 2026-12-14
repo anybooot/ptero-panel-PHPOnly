@@ -1057,3 +1057,348 @@ input[type="radio"]:disabled {
     top: -4px;
     transform: rotate(135deg);
 }
+
+
+/* ================= Admin Vertical Sidebar Layout ================= */
+.admin-layout {
+    display: flex;
+    flex: 1;
+    min-height: calc(100vh - 58px);
+    width: 100%;
+    align-items: stretch;
+}
+
+.admin-sidebar {
+    width: 245px;
+    flex-shrink: 0;
+    background-color: var(--bg-subnav);
+    border-right: 1px solid var(--border-color);
+    padding: 18px 12px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 58px;
+    height: calc(100vh - 58px);
+    overflow-y: auto;
+}
+
+.admin-sidebar-section-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 14px 12px 6px;
+    user-select: none;
+}
+
+.admin-sidebar-section-label:first-child {
+    padding-top: 2px;
+}
+
+.admin-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-sidebar-link svg {
+    flex-shrink: 0;
+    opacity: 0.72;
+    transition: opacity 0.15s ease;
+}
+
+.admin-sidebar-link:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+}
+
+.admin-sidebar-link:hover svg {
+    opacity: 1;
+}
+
+.admin-sidebar-link.active {
+    color: var(--text-heading);
+    background-color: var(--bg-surface);
+    border-left-color: var(--color-primary);
+    font-weight: 600;
+}
+
+.admin-sidebar-link.active svg {
+    opacity: 1;
+}
+
+.admin-sidebar-icon-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.admin-content {
+    flex: 1;
+    min-width: 0;
+    padding: 26px 32px;
+    max-width: 1360px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .admin-sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        padding: 12px;
+    }
+
+    .admin-sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .admin-sidebar-link {
+        border-left: none;
+        border-bottom: 2px solid transparent;
+        padding: 7px 10px;
+        font-size: 12.5px;
+    }
+
+    .admin-sidebar-link.active {
+        border-left-color: transparent;
+        border-bottom-color: var(--color-primary);
+    }
+
+    .admin-sidebar-section-label {
+        display: none;
+    }
+
+    .admin-content {
+        padding: 18px 16px;
+    }
+}
+
+/* ================= Admin Addons Page ================= */
+.addon-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.addon-stat-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.addon-stat-value {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text-heading);
+}
+
+.addon-stat-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.addon-upload-zone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px dashed var(--border-color-hover);
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.02);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.addon-upload-zone.dragover {
+    border-color: var(--color-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.addon-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.addon-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    transition: border-color 0.15s ease;
+}
+
+.addon-card:hover {
+    border-color: var(--border-color-hover);
+}
+
+.addon-card.addon-incompatible {
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.addon-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.addon-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.addon-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.addon-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.addon-description {
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.addon-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.addon-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.addon-badge-active {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.addon-badge-inactive {
+    background-color: rgba(156, 163, 175, 0.12);
+    color: #9ca3af;
+    border: 1px solid rgba(156, 163, 175, 0.25);
+}
+
+.addon-badge-theme {
+    background-color: rgba(168, 85, 247, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
+.addon-badge-feature {
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.addon-badge-mixed {
+    background-color: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.addon-badge-error {
+    background-color: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.addon-compat-box {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.addon-compat-box.is-error {
+    background-color: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+.addon-compat-box.is-warning {
+    background-color: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+}
+
+.addon-compat-box ul {
+    margin: 4px 0 0 18px;
+}
+
+.btn-warning-outline {
+    background-color: rgba(245, 158, 11, 0.1);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.btn-warning-outline:hover {
+    background-color: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.6);
+    color: #fde68a;
+}

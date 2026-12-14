@@ -16,8 +16,10 @@
     <script src="<?= \Pterodactyl\Core\View::asset('assets/js/stats.js') ?>" defer></script>
     <script src="<?= \Pterodactyl\Core\View::asset('assets/js/console.js') ?>" defer></script>
     <script src="<?= \Pterodactyl\Core\View::asset('assets/js/files.js') ?>" defer></script>
+    <?= \Pterodactyl\Core\AddonManager::renderHead() ?>
 </head>
 <body>
+    <?= \Pterodactyl\Core\AddonManager::renderHook('body_start') ?>
     <!-- Top Navigation Bar -->
     <header class="navbar">
         <div style="display: flex; align-items: center; gap: 24px;">
@@ -36,6 +38,7 @@
         
         <?php if (!empty($user)): ?>
             <div style="display: flex; align-items: center; gap: 12px;">
+                <?= \Pterodactyl\Core\AddonManager::renderHook('navbar_right') ?>
                 <?php if (!empty($user['root_admin'])): ?>
                     <span class="btn-admin-badge">ROOT ADMIN</span>
                 <?php endif; ?>
@@ -65,6 +68,10 @@
     <!-- Sub-navigation slot -->
     <?= $this->yield('subnav') ?>
 
+    <?php $customShell = $this->yield('shell'); ?>
+    <?php if ($customShell !== ''): ?>
+        <?= $customShell ?>
+    <?php else: ?>
     <!-- Main Content Container -->
     <main class="main-container">
         <?php if (!empty($success)): ?>
@@ -81,6 +88,9 @@
 
         <?= $this->yield('content') ?>
     </main>
+    <?php endif; ?>
+
+    <?= \Pterodactyl\Core\AddonManager::renderHook('footer') ?>
 
     <!-- Global Custom Confirmation Modal -->
     <div class="modal-backdrop" id="modal-app-confirm" style="align-items: center; justify-content: center; z-index: 99999;">
@@ -109,5 +119,6 @@
     </div>
 
     <div id="toast-container"></div>
+    <?= \Pterodactyl\Core\AddonManager::renderBodyEnd() ?>
 </body>
 </html>

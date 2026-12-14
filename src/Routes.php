@@ -371,7 +371,16 @@ class Routes
             $r->get('/api/new', [Admin\ApiHandler::class, 'createForm']);
             $r->post('/api/new', [Admin\ApiHandler::class, 'create'], [CsrfMiddleware::class]);
             $r->delete('/api/{id}', [Admin\ApiHandler::class, 'delete']);
+
+            // Addons
+            $r->get('/addons', [Admin\AddonHandler::class, 'index']);
+            $r->post('/addons/upload', [Admin\AddonHandler::class, 'upload'], [CsrfMiddleware::class]);
+            $r->post('/addons/toggle', [Admin\AddonHandler::class, 'toggle'], [CsrfMiddleware::class]);
+            $r->post('/addons/delete', [Admin\AddonHandler::class, 'delete'], [CsrfMiddleware::class]);
         });
         });
+
+        // Register custom routes provided by active addons
+        \Pterodactyl\Core\AddonManager::registerRoutes($router);
     }
 }

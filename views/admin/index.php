@@ -7,6 +7,8 @@
     </div>
 </div>
 
+<?= \Pterodactyl\Core\AddonManager::renderHook('admin_overview_top') ?>
+
 <!-- Stats Grid -->
 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;">
     <div class="card" style="padding: 20px; text-align: center;">
